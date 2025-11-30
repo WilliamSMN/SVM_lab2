@@ -4,64 +4,80 @@ import matplotlib.pyplot as plt
 from amplpy import AMPL
 
 def svm_plot(X, y, w, gamma, s):
-    
+    import os
+    from sklearn.decomposition import PCA
 
-    # Compute decision values
+    # Prepare output folder
+    output_dir = "./svm_results"
+    os.makedirs(output_dir, exist_ok=True)
+
+    # Compute decision values and distances
     decision_values = X.dot(w) + gamma
     norm_w = np.linalg.norm(w)
     distances = np.abs(decision_values) / norm_w
     sv_idx = np.where(s > 1e-3)[0]
-
-    # Create the big figure
-    fig, axs = plt.subplots(3, 2)
-    fig.suptitle("SVM Primal Global Diagnostic Overview", fontsize=20)
-
-    # 1) Histogram of slack variables
-    axs[0, 0].hist(s, bins=30, color="skyblue")
-    axs[0, 0].set_title("Slack Variable Distribution (sᵢ)")
-    axs[0, 0].set_xlabel("Slack")
-    axs[0, 0].set_ylabel("Count")
-
-    # 2) Decision values scatter plot
     colors = ["red" if label == -1 else "blue" for label in y]
-    axs[0, 1].scatter(range(len(decision_values)), decision_values, c=colors)
-    axs[0, 1].axhline(1, ls="--", color="gray")
-    axs[0, 1].axhline(0, ls="-", color="black")
-    axs[0, 1].axhline(-1, ls="--", color="gray")
-    axs[0, 1].set_title("Decision Values wᵀx + γ")
-    axs[0, 1].set_xlabel("Sample Index")
-    axs[0, 1].set_ylabel("Decision Value")
 
-    # 3) Support vector slack plot
-    axs[1, 0].scatter(sv_idx, s[sv_idx], color="purple")
-    axs[1, 0].set_title("Support Vectors (sᵢ > 0)")
-    axs[1, 0].set_xlabel("Sample Index")
-    axs[1, 0].set_ylabel("Slack Value")
+    # ---------- 1) Slack histogram ----------
+    plt.figure(figsize=(8,5))
+    plt.hist(s, bins=30)
+    plt.title("Slack Variable Distribution (sᵢ)")
+    plt.xlabel("Slack")
+    plt.ylabel("Count")
+    plt.savefig(f"{output_dir}/01_primal_slack_histogram.png")
+    plt.show()
 
-    # 4) Weight vector bar plot
-    axs[1, 1].bar(range(1, len(w)+1), w, color="orange")
-    axs[1, 1].set_title("Weight Vector (w)")
-    axs[1, 1].set_xlabel("Feature Index")
-    axs[1, 1].set_ylabel("Weight")
+    # ---------- 2) Decision values ----------
+    plt.figure(figsize=(8,5))
+    plt.scatter(range(len(decision_values)), decision_values, c=colors)
+    plt.axhline(1, ls="--", color="gray")
+    plt.axhline(0, ls="-", color="black")
+    plt.axhline(-1, ls="--", color="gray")
+    plt.title("Decision Values wᵀx + γ")
+    plt.xlabel("Sample Index")
+    plt.ylabel("Decision Value")
+    plt.savefig(f"{output_dir}/02_primal_decision_values.png")
+    plt.show()
 
-    # 5) Distances to the decision boundary
-    axs[2, 0].hist(distances, bins=30, color="green")
-    axs[2, 0].set_title("Distances to Decision Boundary |wᵀx + γ| / ||w||")
-    axs[2, 0].set_xlabel("Distance")
-    axs[2, 0].set_ylabel("Count")
+    # ---------- 3) Support vector slacks ----------
+    plt.figure(figsize=(8,5))
+    plt.scatter(sv_idx, s[sv_idx])
+    plt.title("Support Vectors (sᵢ > 0)")
+    plt.xlabel("Sample Index")
+    plt.ylabel("Slack Value")
+    plt.savefig(f"{output_dir}/03_primal_support_vector_slacks.png")
+    plt.show()
 
-    # 6) Optional PCA 2D visualization for high-dimensional data
-    from sklearn.decomposition import PCA
+    # ---------- 4) Weight vector ----------
+    plt.figure(figsize=(8,5))
+    plt.bar(range(1, len(w)+1), w)
+    plt.title("Weight Vector (w)")
+    plt.xlabel("Feature Index")
+    plt.ylabel("Weight")
+    plt.savefig(f"{output_dir}/04_primal_weight_vector.png")
+    plt.show()
+
+    # ---------- 5) Distances to decision boundary ----------
+    plt.figure(figsize=(8,5))
+    plt.hist(distances, bins=30)
+    plt.title("Distances to Decision Boundary |wᵀx + γ| / ||w||")
+    plt.xlabel("Distance")
+    plt.ylabel("Count")
+    plt.savefig(f"{output_dir}/05_primal_distances.png")
+    plt.show()
+
+    # ---------- 6) PCA 2D visualization ----------
     pca = PCA(n_components=2)
     X_2d = pca.fit_transform(X)
 
-    axs[2, 1].scatter(X_2d[:, 0], X_2d[:, 1], c=colors, alpha=0.7)
-    axs[2, 1].set_title("PCA 2D Visualization of Data")
-    axs[2, 1].set_xlabel("PCA Component 1")
-    axs[2, 1].set_ylabel("PCA Component 2")
-
-    plt.tight_layout()
+    plt.figure(figsize=(8,5))
+    plt.scatter(X_2d[:, 0], X_2d[:, 1], c=colors, alpha=0.7)
+    plt.title("PCA 2D Visualization of Data")
+    plt.xlabel("PCA Component 1")
+    plt.ylabel("PCA Component 2")
+    plt.savefig(f"{output_dir}/06_primal_pca_visualization.png")
     plt.show()
+
 
 def svm_primal_analysis(ampl):
     # Retrieve variables
@@ -90,7 +106,7 @@ def run_svm_primal():
         ampl.read("svm_primal.mod")
 
         print("--- Loading data ---")
-        ampl.readData("formatted_data1000.dat")
+        ampl.readData("breast_cancer.dat")
 
         print("--- Selecting solver ---")
         ampl.setOption("solver", "cplex")
