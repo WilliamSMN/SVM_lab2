@@ -4,51 +4,80 @@ import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
 
 def svm_dual_plot(X, y, w, gamma, lambdas):
+    import os
+    from sklearn.decomposition import PCA
+
+    # Prepare output folder
+    output_dir = "./svm_results"
+    os.makedirs(output_dir, exist_ok=True)
+
+    # Compute scores and metrics
     decision_values = X.dot(w) + gamma
     norm_w = np.linalg.norm(w)
     distances = np.abs(decision_values) / norm_w
 
-    # Support vectors = lambda_i > 0 (more precisely 0 < λ < nu)
+    # Support vectors : λᵢ > 0
     sv_idx = np.where(lambdas > 1e-6)[0]
-
-    fig, axs = plt.subplots(3, 2)
-    fig.suptitle("SVM Dual Global Diagnostic Overview", fontsize=20)
-
-    # 1) Lambdas histogram
-    axs[0, 0].hist(lambdas, bins=30, color="skyblue")
-    axs[0, 0].set_title("Dual Variables (λᵢ) Distribution")
-    axs[0, 0].set_xlabel("λ value")
-    axs[0, 0].set_ylabel("Count")
-
-    # 2) Decision values
     colors = ["red" if label == -1 else "blue" for label in y]
-    axs[0, 1].scatter(range(len(decision_values)), decision_values, c=colors)
-    axs[0, 1].axhline(1, ls="--", color="gray")
-    axs[0, 1].axhline(0, ls="-", color="black")
-    axs[0, 1].axhline(-1, ls="--", color="gray")
-    axs[0, 1].set_title("Decision Values wᵀx + γ")
 
-    # 3) Support vectors (λᵢ > 0)
-    axs[1, 0].scatter(sv_idx, lambdas[sv_idx], color="purple")
-    axs[1, 0].set_title("Support Vectors (λᵢ > 0)")
-    axs[1, 0].set_ylabel("λ value")
-
-    # 4) Weight vector w
-    axs[1, 1].bar(range(1, len(w) + 1), w, color="orange")
-    axs[1, 1].set_title("Weight Vector (w)")
-    axs[1, 1].set_xlabel("Feature Index")
-
-    # 5) Distances to decision boundary
-    axs[2, 0].hist(distances, bins=30, color="green")
-    axs[2, 0].set_title("Distances |wᵀx + γ| / ||w||")
-
-    # 6) PCA 2D visualization
-    X_2d = PCA(n_components=2).fit_transform(X)
-    axs[2, 1].scatter(X_2d[:, 0], X_2d[:, 1], c=colors)
-    axs[2, 1].set_title("PCA 2D Visualization")
-
-    plt.tight_layout()
+    # ---------- 1) Lambda histogram ----------
+    plt.figure(figsize=(8,5))
+    plt.hist(lambdas, bins=30)
+    plt.title("Dual Variables (λᵢ) Distribution")
+    plt.xlabel("λ value")
+    plt.ylabel("Count")
+    plt.savefig(f"{output_dir}/01_lambda_histogram.png")
     plt.show()
+
+    # ---------- 2) Decision values ----------
+    plt.figure(figsize=(8,5))
+    plt.scatter(range(len(decision_values)), decision_values, c=colors)
+    plt.axhline(1, ls="--", color="gray")
+    plt.axhline(0, ls="-", color="black")
+    plt.axhline(-1, ls="--", color="gray")
+    plt.title("Decision Values wᵀx + γ")
+    plt.xlabel("Sample Index")
+    plt.ylabel("Decision Value")
+    plt.savefig(f"{output_dir}/02_decision_values.png")
+    plt.show()
+
+    # ---------- 3) Support vectors ----------
+    plt.figure(figsize=(8,5))
+    plt.scatter(sv_idx, lambdas[sv_idx])
+    plt.title("Support Vectors (λᵢ > 0)")
+    plt.xlabel("Sample Index")
+    plt.ylabel("λ value")
+    plt.savefig(f"{output_dir}/03_support_vectors.png")
+    plt.show()
+
+    # ---------- 4) Weight vector ----------
+    plt.figure(figsize=(8,5))
+    plt.bar(range(1, len(w)+1), w)
+    plt.title("Weight Vector (w)")
+    plt.xlabel("Feature Index")
+    plt.ylabel("Weight")
+    plt.savefig(f"{output_dir}/04_weight_vector.png")
+    plt.show()
+
+    # ---------- 5) Distances to decision boundary ----------
+    plt.figure(figsize=(8,5))
+    plt.hist(distances, bins=30)
+    plt.title("Distances |wᵀx + γ| / ||w||")
+    plt.xlabel("Distance")
+    plt.ylabel("Count")
+    plt.savefig(f"{output_dir}/05_distances.png")
+    plt.show()
+
+    # ---------- 6) PCA Visualization ----------
+    X_2d = PCA(n_components=2).fit_transform(X)
+    plt.figure(figsize=(8,5))
+    plt.scatter(X_2d[:, 0], X_2d[:, 1], c=colors)
+    plt.title("PCA 2D Visualization")
+    plt.xlabel("PCA Component 1")
+    plt.ylabel("PCA Component 2")
+    plt.savefig(f"{output_dir}/06_pca_visualization.png")
+    plt.show()
+
 
 def svm_dual_analysis(ampl):
     # Retrieve lambdas
@@ -94,7 +123,7 @@ def run_svm_dual():
     ampl.read("svm_dual.mod")
 
     print("--- Loading data ---")
-    ampl.readData("formatted_data1000.dat")
+    ampl.readData("breast_cancer.dat")
 
     print("--- Selecting solver ---")
     ampl.setOption("solver", "cplex")
